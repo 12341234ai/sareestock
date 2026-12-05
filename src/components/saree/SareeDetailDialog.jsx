@@ -1,8 +1,24 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+import { useState } from "react";
+import {
+  Download,
+  Share2,
+  Trash2,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
 import SareeImage from "./SareeImage";
 import { formatDate, formatINR } from "@/lib/sareeUtils";
+import {
+  downloadOriginalPhoto,
+  downloadShareImage,
+  shareSaree,
+} from "@/lib/sareeSharing";
 
 function Row({ label, value, strong = false }) {
   return (
@@ -10,6 +26,7 @@ function Row({ label, value, strong = false }) {
       <span className="text-[12px] uppercase tracking-[0.06em] text-muted-foreground">
         {label}
       </span>
+
       <span
         className={
           strong
@@ -23,8 +40,69 @@ function Row({ label, value, strong = false }) {
   );
 }
 
-export default function SareeDetailDialog({ saree, open, onOpenChange, onDelete }) {
+export default function SareeDetailDialog({
+  saree,
+  open,
+  onOpenChange,
+  onDelete,
+}) {
+  const [sharing, setSharing] = useState(false);
+  const [downloadingShare, setDownloadingShare] = useState(false);
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
+
   if (!saree) return null;
+
+  async function handleShare() {
+    if (sharing) return;
+
+    setSharing(true);
+
+    try {
+      const result = await shareSaree(saree);
+
+      if (result === "downloaded-and-copied") {
+        window.alert(
+          "Share image downloaded. Item ID and caption copied."
+        );
+      } else if (result === "downloaded") {
+        window.alert("Share image downloaded.");
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        window.alert(error.message || "Could not share this saree.");
+      }
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function handleDownloadShare() {
+    if (downloadingShare) return;
+
+    setDownloadingShare(true);
+
+    try {
+      await downloadShareImage(saree);
+    } catch (error) {
+      window.alert(error.message || "Could not download the share image.");
+    } finally {
+      setDownloadingShare(false);
+    }
+  }
+
+  async function handleDownloadOriginal() {
+    if (downloadingOriginal) return;
+
+    setDownloadingOriginal(true);
+
+    try {
+      await downloadOriginalPhoto(saree);
+    } catch (error) {
+      window.alert(error.message || "Could not download the original photo.");
+    } finally {
+      setDownloadingOriginal(false);
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -42,15 +120,80 @@ export default function SareeDetailDialog({ saree, open, onOpenChange, onDelete 
             </DialogTitle>
           </DialogHeader>
 
+          {saree.caption && (
+            <div className="rounded-xl bg-secondary/60 p-3">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Caption
+              </p>
+              <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+                {saree.caption}
+              </p>
+            </div>
+          )}
+
           <div className="rounded-xl border border-border bg-background/60 px-3">
-            <Row label="Selling price" value={formatINR(saree.selling_price)} strong />
-            <Row label="Purchase price" value={formatINR(saree.purchase_price)} />
-            <Row label="Supplier group" value={saree.group_name || "Unassigned"} />
-            <Row label="Date added" value={formatDate(saree.upload_date)} />
+            <Row
+              label="Selling price"
+              value={formatINR(saree.selling_price)}
+              strong
+            />
+            <Row
+              label="Purchase price"
+              value={formatINR(saree.purchase_price)}
+            />
+            <Row
+              label="Supplier group"
+              value={saree.group_name || "Unassigned"}
+            />
+            <Row
+              label="Date added"
+              value={formatDate(saree.upload_date)}
+            />
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <Button
+              type="button"
+              className="h-11 w-full rounded-full"
+              onClick={handleShare}
+              disabled={sharing}
+            >
+              <Share2 className="mr-2 h-4 w-4" />
+              {sharing ? "Preparing share..." : "Share saree"}
+            </Button>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-full"
+                onClick={handleDownloadShare}
+                disabled={downloadingShare}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                {downloadingShare
+                  ? "Saving..."
+                  : "Download share image"}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-full"
+                onClick={handleDownloadOriginal}
+                disabled={downloadingOriginal}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                {downloadingOriginal
+                  ? "Saving..."
+                  : "Download original photo"}
+              </Button>
+            </div>
           </div>
 
           <p className="text-[12px] leading-5 text-muted-foreground">
-            This saree and its photo will remain saved until you choose to delete the listing.
+            This saree and its photo will remain saved until you choose to
+            delete the listing.
           </p>
 
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
