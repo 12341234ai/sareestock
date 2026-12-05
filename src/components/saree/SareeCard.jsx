@@ -23,9 +23,7 @@ export default function SareeCard({ saree, onOpen }) {
       const result = await shareSaree(saree);
 
       if (result === "downloaded-and-copied") {
-        window.alert(
-          "Share image downloaded. Item ID and caption copied."
-        );
+       window.alert("Share image downloaded. Caption copied.");
       } else if (result === "downloaded") {
         window.alert("Share image downloaded.");
       }

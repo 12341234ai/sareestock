@@ -88,9 +88,6 @@ export async function countSarees() {
   return (await getAll(SAREES)).length;
 }
 
-/**
- * Automatically reserves the next available AR numbers.
- */
 export async function reserveNextItemNumbers(count = 1) {
   const amount = Math.max(0, Math.floor(Number(count) || 0));
 
@@ -210,6 +207,7 @@ export async function createSaree(input) {
     item_id_search: String(input.item_id || "").trim().toLowerCase(),
     selling_price: input.selling_price,
     purchase_price: input.purchase_price,
+    caption: String(input.caption || "").slice(0, 500),
     group_id: input.group_id || "",
     group_name: input.group_name || "",
     group_name_search: String(input.group_name || "").toLowerCase(),
