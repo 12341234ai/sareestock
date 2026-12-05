@@ -50,9 +50,7 @@ function AddSareesPage() {
   const updateItem = useCallback((key, patch) => {
     setItems((prev) =>
       prev.map((item) =>
-        item.key === key
-          ? { ...item, ...patch }
-          : item
+        item.key === key ? { ...item, ...patch } : item
       )
     );
   }, []);
@@ -80,7 +78,7 @@ function AddSareesPage() {
 
     try {
       suggestedIds = await reserveNextItemNumbers(fileList.length);
-    } catch (error) {
+    } catch {
       toast.error("Could not generate Item IDs. Please try again.");
       return;
     }
@@ -105,6 +103,7 @@ function AddSareesPage() {
           item_id: suggestedItemId,
           selling_price: "",
           purchase_price: "",
+          caption: "",
           group_id: "",
           dupConfirmed: false,
           compressing: true,
@@ -153,8 +152,12 @@ function AddSareesPage() {
       return "This photo is still being prepared.";
     }
 
-    if (!item.item_id.trim()) {
+    if (!String(item.item_id || "").trim()) {
       return "Please enter an Item ID.";
+    }
+
+    if (String(item.caption || "").length > 500) {
+      return "Caption must be 500 characters or fewer.";
     }
 
     const selling = parsePrice(item.selling_price);
@@ -203,7 +206,7 @@ function AddSareesPage() {
               "This Item ID already exists. Check the existing saree, then confirm or change the ID.";
           }
         } catch {
-          // The debounced duplicate check already covers most cases.
+          // The debounced duplicate check handles the normal duplicate check.
         }
       }
 
@@ -256,6 +259,7 @@ function AddSareesPage() {
           item_id: item.item_id.trim(),
           selling_price: parsePrice(item.selling_price),
           purchase_price: parsePrice(item.purchase_price),
+          caption: String(item.caption || "").trim().slice(0, 500),
           group_id: group?.id || "",
           group_name: group?.name || "",
           photo_uri: photoData,
@@ -325,7 +329,7 @@ function AddSareesPage() {
     <div>
       <PageHeader
         title="Add Sarees"
-        description="Upload one or many photos. Every photo keeps its own Item ID, prices and supplier group."
+        description="Upload one or many photos. Every photo keeps its own Item ID, prices, caption and supplier group."
       />
 
       {savedCount > 0 ? (
